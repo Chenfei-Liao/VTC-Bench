@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+unset PYTHONPATH
+venv="${XDG_CACHE_HOME:-$HOME/.cache}/vtcbench-llava-4513"
+py="$venv/bin/python"
+if [[ ! -x $py ]]; then
+    python3 -m venv "$venv"
+fi
+if ! cmp -s requirements-llava.txt "$venv/vtc-requirements.txt"; then
+    "$py" -m pip install -q -r requirements-llava.txt
+    cp requirements-llava.txt "$venv/vtc-requirements.txt"
+fi
+exec "$py" -u -m vtcbench "$@"

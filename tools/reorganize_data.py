@@ -76,16 +76,6 @@ def reorganize_results():
                 shutil.copy2(jsonl_file, target_path)
                 print(f"  [Mapped] {method}/{value_key}/{dataset_name}.jsonl")
 
-    # Copy Qwen2-VL-7B-Instruct Downsample data to Llava-ov-7B
-    qwen_downsample_dir = data_root / "Qwen2-VL-7B-Instruct" / "Downsample"
-    llava_downsample_dir = data_root / "Llava-ov-7B" / "Downsample"
-    
-    if qwen_downsample_dir.exists():
-        print("\nCopying Qwen2-VL-7B-Instruct Downsample data to Llava-ov-7B...")
-        if llava_downsample_dir.exists():
-            shutil.rmtree(llava_downsample_dir)
-        shutil.copytree(qwen_downsample_dir, llava_downsample_dir)
-        print("  [Copied] Qwen2-VL-7B-Instruct/Downsample -> Llava-ov-7B/Downsample")
 
 if __name__ == "__main__":
     reorganize_results()

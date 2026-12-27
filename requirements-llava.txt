@@ -1,0 +1,9 @@
+torch==2.6.0
+torchvision==0.21.0
+accelerate==1.2.1
+huggingface-hub==0.36.2
+tokenizers==0.21.4
+transformers==4.51.3
+numpy==1.26.4
+pillow==11.1.0
+pyarrow==19.0.1

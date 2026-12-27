@@ -71,72 +71,75 @@ The pipeline consists of three critical steps:
 
 All inference results (raw data) can be downloaded in [OneDrive](https://hkustgz-my.sharepoint.com/:u:/g/personal/cliao127_connect_hkust-gz_edu_cn/EeAPW8i_QwFHlFQyeBjM8J8BghWZQaghSVVgvGCyfvcasg?e=vRBxlp).
 
-Final evaluation results can be found in [Final_Results](Final_Results.csv).
+For published results see the [paper tables](https://arxiv.org/html/2510.07143v2).
 
 
 ## Quick Start
 
-### Environment
-```
- conda create -n VTC python=3.10 -y
- conda activate VTC
- cd Qwen2-VL/transformers && pip install -e .
- pip install accelerate qwen-vl-utils[decord]
- pip install flash-attn --no-build-isolation
- cd ../../lmms-eval && pip install -e .
- pip install qwen-vl-utils
- pip install flash-attention-softmax-n
- ```
+> **Unified Framework (Out-of-the-Box):** `./run.sh` automatically sets up isolated Python environments, downloads pinned weights/datasets, runs paired Origin / Downsample / Compression evaluations, and exports `summary.json` & `comparison.csv`.  
+> Detailed docs: [MMStar Reproduction Check](docs/reproduction.md) · [Dataset Notes](docs/datasets.md) · [LLaVA-OneVision Notes](docs/llava.md)
 
-### Step1 Run the downsampled methods
+### Supported Matrix
 
-```
-bash scripts/dart.sh false [downsample_ratio]
-```
-### Step2 Run the methods waited for evaluation
+| Dimension | Supported Values |
+| :--- | :--- |
+| **Backends** (`--backend`) | `qwen` (`Qwen2-VL-7B-Instruct`), `llava` (`LLaVA-OneVision-7B`), `all` |
+| **Methods** (`--method`) | `dart`, `fastv`, `visionzip`, `prumerge+`, `all` |
+| **Datasets** (`--dataset`) | `mmstar`, `chartqa`, `gqa`, `pope`, `ocrbench`, `mme`, `mmbench`, `mmbench_cn`, `all` |
+| **Scales** (`--scale`) | `2`, `3`, `4`, `5`, `10` (target retention budget = `1 / scale²`), `all` |
 
-```
-bash scripts/dart.sh true 1 [reduction_ratio]
-bash scripts/effivlm.sh 1 [reduction_ratio]
-```
+### Requirements
 
-### Step3 Analyze data and calculate
-```
-python tools/reorganize_data.py
-```
+- Linux, Python 3.10–3.12 with `venv`, BF16-capable CUDA GPU (24+ GB VRAM recommended; higher resolutions and LLaVA-OneVision may require more).
+- Run all commands from the repository root.
 
-```
-Data list
-├── Qwen2-VL-7B-Instruct
-  ├── Downsample
-    ├── 1
-      📄 xxx.jsonl
-    ├── 2
-    ├── 3
-    ├── 4
-    ├── 5
-    ├── 10
-  ├── VisionZip
-    ├── 0.01
-    ├── 0.04
-    ├── 0.0625
-    ├── 0.1111
-    ├── 0.25
-  ├── PruMerge+
-  ├── FastV
-├── Llava-ov-7B
-  ├── Downsample
-  ├── VisionZip
-  ├── PruMerge+
-  ├── FastV
-  ├── DART
+### Basic Usage
+
+```bash
+# List all supported backends, datasets, methods, and scales
+./run.sh --list
+
+# Quick smoke run: Qwen2-VL + DART on 60 MMStar samples (default)
+./run.sh
+
+# Full MMStar reproduction (1,500 samples)
+./run.sh --full --output analysis_results/mmstar-full
+
+# Compare multiple methods and scales (baselines are shared within one run)
+./run.sh --method all --scale 2 4 --limit 12
+
+# Run LLaVA-OneVision (automatically uses an isolated Transformers environment)
+./run.sh --backend llava --method fastv --limit 3
+
+# Run both backends sequentially
+./run.sh --backend all --method all --limit 3
+
+# Multi-task evaluation
+./run.sh --dataset chartqa mmstar --method dart fastv --limit 20
 ```
 
-```
-python tools/analyze_results.py --all
+### Sweeps, Resume & Offline Analysis
+
+```bash
+# Full matrix sweep (all 8 tasks x 4 methods x 5 scales on one backend — compute-intensive)
+./run.sh --dataset all --method all --scale all --full --output analysis_results/qwen
+
+# Resume an interrupted run with the exact same arguments
+./run.sh --dataset all --method all --scale all --full --output analysis_results/qwen --resume
+
+# Recompute metrics & comparison.csv from existing paired logs (no GPU required)
+./run.sh --analyze analysis_results/qwen
+
+# Compare MMStar runs against the original lmms-eval archive without extraction
+./run.sh --archive VTC-Bench-All-Results.zip --output analysis_results
 ```
 
+### Notes
 
+- **Environment & Offline Mode**: Select a GPU with `CUDA_VISIBLE_DEVICES=0`; set `HF_HUB_OFFLINE=1` after weights and datasets are cached. Use `--model <dir>` for local weights, `--data <file>` for a local single-task dataset, and `VTC_PYTHON` to reuse an existing Python environment. Note that `--limit` caps evaluated samples, not dataset download size.
+- **Outputs**: Each run writes `run.json`, per-sample `samples.jsonl`, `summary.json`, and an aggregated `comparison.csv` (sweeps organize results under `<task>/ds<scale>/<method>/`). Group A / B measure accuracy on samples answered correctly by Origin where Downsample fails / succeeds.
+- **Implementation & Legacy Code**: `qwen` uses the bundled DART Transformers fork with BF16 SDPA and greedy decoding; `llava` runs in an isolated environment via `llava-env.sh`. The legacy `scripts/` and `tools/` workflows are preserved for reference but are no longer required by `run.sh`.
+- **Tests**: Run `.venv/bin/python -m unittest discover -s tests` after environment setup.
 
 ## Contact
 

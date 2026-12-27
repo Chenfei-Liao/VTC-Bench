@@ -16,3 +16,5 @@ __pycache__/
 
 # OS files
 .DS_Store
+/VTC-Bench-All-Results.zip
+/.venv-llava/

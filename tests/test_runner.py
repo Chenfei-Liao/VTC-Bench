@@ -83,6 +83,38 @@ class TestRunner(unittest.TestCase):
             )
             self.assertEqual(data["metrics"]["B"]["correct"], 1)
 
+    def test_llava_uses_qwen_groups(self):
+        qwen = self.root / "qwen"
+        llava = self.root / "llava"
+        config = {
+            **self.config,
+            "backend": "qwen",
+            "model": "Qwen/Qwen2-VL-7B-Instruct@test",
+        }
+        run(config, qwen, False, Model, Task)
+
+        class Target(Model):
+            def predict(self, inputs, budget=None, method=None):
+                if method is None:
+                    assert inputs[1] == 1
+                    return "B", 200
+                return super().predict(inputs, budget, method)
+
+        config = {**self.config, "backend": "llava"}
+        run(config, llava, False, Target, Task, qwen)
+        for path in llava.rglob("summary.json"):
+            result = json.loads(path.read_text())
+            self.assertEqual(result["metrics"]["excluded"], 1)
+            self.assertEqual(result["metrics"]["A"]["total"], 1)
+            self.assertEqual(result["metrics"]["B"]["total"], 1)
+            self.assertEqual(
+                result["observed_retention"]["method"],
+                int(result["budget"] * 100) / 200,
+            )
+        run(config, llava, True, lambda: Model(1), Task, qwen)
+        with self.assertRaisesRegex(ValueError, "Incompatible"):
+            run({**config, "seed": 1}, self.root / "other", False, Target, Task, qwen)
+
     def test_single_layout(self):
         run(
             {**self.config, "scales": [2], "methods": ["dart"]},

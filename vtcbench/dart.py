@@ -10,8 +10,7 @@ from transformers import AutoProcessor
 
 from .compression import compression
 
-MODEL = "Qwen/Qwen2-VL-7B-Instruct"
-REVISION = "eed13092ef92e448dd6875b2a00151bd3f7db0ac"
+from .qwen_checkpoint import MODEL, REVISION
 
 
 class Dart:
@@ -70,6 +69,9 @@ class Dart:
                 max_new_tokens=self.max_new_tokens,
                 use_cache=True,
             )
-        return self.processor.tokenizer.decode(
-            output[0, inputs.input_ids.shape[1] :], skip_special_tokens=True
-        ), stats.retained
+        return (
+            self.processor.tokenizer.decode(
+                output[0, inputs.input_ids.shape[1] :], skip_special_tokens=True
+            ),
+            stats.retained,
+        )

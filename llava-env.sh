@@ -11,4 +11,4 @@ if ! cmp -s requirements-llava.txt "$venv/vtc-requirements.txt"; then
     cp requirements-llava.txt "$venv/vtc-requirements.txt"
 fi
 export PYTHONPATH="$PWD/external/EffiVLM-Bench${PYTHONPATH:+:$PYTHONPATH}"
-exec "$py" -u -m vtcbench "$@"
+exec "$py" -u -m vtcbench --lightweight "$@"

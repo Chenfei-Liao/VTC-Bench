@@ -1,6 +1,10 @@
 # LLaVA-OneVision 7B Single-Image Backend
 
-Run from the repository root on a single BF16-capable NVIDIA GPU:
+Run `./run.sh --backend llava --dataset mmstar --method fastv --limit 6` from the repository root. The default path runs Qwen2-VL filtering with DART's `lmms-eval`, then loads EffiVLM-Bench's `llava_onevision_with_kvcache` adapter in a separate process. The adapter uses eager attention; the Qwen filter requires FlashAttention 2. Native filter logs are cached under `lmms/<task>/filter/` and reused for both backends. `--model` selects only the LLaVA checkpoint. The original Group A/B rules below apply to both modes.
+
+## Optional lightweight adapter
+
+The following standalone adapter is used by `./run.sh --lightweight`, not the default paper evaluator:
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 bash llava-env.sh --backend llava --dataset mmstar --limit 1 --scale 2 --method all
@@ -22,6 +26,12 @@ for method in METHODS:
 ```
 
 `prepare` resizes the RGB image by dividing each side by `scale` (floored, minimum 1 px), runs the original `llava.mm_utils.process_images` AnyRes tiling, and formats prompts with the `qwen_1_5` conversation template (`llava.conversation.conv_templates["qwen_1_5"]`). Prepared inputs can be reused sequentially across methods, but a single `Llava` instance must not be called concurrently. `predict` returns `(text, retained_visual_tokens)`, where the count is the visual sequence length reaching the final decoder layer. `budget=None` or `1` runs native generation; values in `(0, 1)` specify the retention ratio. Because AnyRes includes a fixed full-image branch and discrete tile grids, downsampling an image does not always reduce token count proportionally to area.
+
+## Paper grouping (Section 4.1, Tables 4 and 6)
+
+The CLI uses Qwen2-VL-7B-Instruct for both Origin and Downsample. Exclude questions Qwen answers incorrectly at full resolution. Among the rest, a wrong downsampled answer defines Group A; a correct one defines Group B. Only the compressed answer is scored from LLaVA. In lightweight mode, its uncompressed token count (`target_origin_tokens`) is the denominator for method retention, not the Qwen token count.
+
+`--lightweight --backend llava` runs the Qwen filter first in a separate process and caches its predictions under `filter/`. `--model` selects only the LLaVA checkpoint. `--backend all` reuses the Qwen run. Old LLaVA self-filtered logs cannot be resumed under this protocol. The standalone Python adapter above does not perform grouping. Tables 4 and 6 report FastV, VisionZip and PruMerge+ on GQA, MMBench EN/CN, POPE and MMStar; other combinations are extensions.
 
 ## Compression Methods
 

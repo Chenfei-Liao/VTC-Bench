@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+# The paper evaluator dispatches each job to its own vendored lmms-eval.
+lightweight=false
+for arg in "$@"; do
+    if [[ $arg == --lightweight ]]; then lightweight=true; fi
+done
+if ! $lightweight; then
+    exec python3 -u -m vtcbench "$@"
+fi
 case ${1:-} in
     --help|-h|--list|--analyze|--archive) exec python3 -m vtcbench "$@" ;;
 esac

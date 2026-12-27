@@ -1,5 +1,11 @@
 # Evaluation Datasets
 
+## Default: bundled lmms-eval
+
+`./run.sh` delegates task processing, prompts, generation, filtering and aggregation to the DART or EffiVLM-Bench fork. The loader supplies pinned Hugging Face Parquet splits to `datasets.load_dataset`, including GQA’s image split. `mmbench` and `mmbench_cn` select the labeled English and Chinese dev tasks. Their external grading requires `OPENAI_API_KEY` and may incur costs. Use `--full` to preserve complete question groups. The original task aggregates (including MME paired scores, POPE metrics and MMStar macro averages) are in `lmms/*/**/results.json` and `summary.json` under `lmms_results`. The Group A/B analysis uses the original per-sample fields, not aggregate scores.
+
+## Optional: `--lightweight` and Python dataset helpers
+
 Requires `Pillow` and `pyarrow` (plus `huggingface_hub` for automatic downloads). No Hugging Face `datasets`, `lmms-eval`, or external GPT API key is required.
 
 ```python
@@ -16,7 +22,7 @@ for doc, image, prompt in datasets.samples(name, "small.jsonl", limit=2, seed=42
 
 When `path=None`, pinned dataset splits are cached via Hugging Face Hub. `source(name)` returns the repository, revision, and relative path; a local directory following the same layout can also be passed as `path`. **`--limit` caps evaluated samples, not download size** — the first run downloads all Parquet shards of that split and loads them via PyArrow. For small smoke tests, prefer a local subset file. For GQA, passing a Parquet file under `testdev_balanced_instructions` requires the sibling `testdev_balanced_images` directory (joined by `imageId` to `id`); custom single-file datasets can embed `image` directly.
 
-## Scoring Rules
+### Lightweight Scoring Rules
 
 Prompts and generation lengths follow the default task configs in `external/DART/lmms-eval/lmms_eval/tasks` (MMStar uses 16 max new tokens). `correct` returns a per-question boolean and does not compute cross-question aggregate metrics.
 

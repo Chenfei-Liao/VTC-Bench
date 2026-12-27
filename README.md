@@ -20,6 +20,7 @@
 </div>
 
 ## 🚩 News
+- **[2026.12.28]** Restored the bundled DART and EffiVLM-Bench `lmms-eval` pipelines as the default, with shared Qwen2-VL filtering and the original VTC-Bench grouping rules.
 - **[2026.12.27]** 🚀 Released the unified out-of-the-box evaluation framework (`./run.sh`), supporting `Qwen2-VL-7B` & `LLaVA-OneVision-7B`, 4 compression methods (`DART`, `FastV`, `VisionZip`, `PruMerge+`), 8 benchmarks, automatic isolated environments, resumable sweeps, and paired Group A/B evaluation.
 - **[2026.04.06]** 📝 Our paper is accepted by ACL 2026 Main Track!
 - **[2026.04.03]** 🚀 **VTC-Bench v1.0** is released! We have completed a full code refactor for better usability and performance. 
@@ -61,8 +62,8 @@ Based on these findings, we propose VTC-Bench, a new evaluation framework specif
 </div>
 
 The pipeline consists of three critical steps:
-- **Step 1: Inference & Compression.** Given a sample and a target token compression ratio, we run two inference pipelines: (1) a downsampling baseline (the filter) and (2) advanced visual token compression methods (e.g., FastV, VisionZip, DART) evaluated directly on the target MLLM.
-- **Step 2: Grouping.** We use the performance of the downsampling method as a binary discriminator to categorize samples:
+- **Step 1: Inference & Compression.** Use Qwen2-VL-7B as the filter for both backends. Run it on the original and downsampled images, and evaluate compression on the target model using the original images.
+- **Step 2: Grouping.** Exclude samples answered incorrectly by Qwen2-VL-7B at the original resolution. For each scale, split the remaining samples by the downsampled Qwen2-VL-7B prediction:
   - **Group A (Difficult Samples):** Samples that are answered incorrectly by the downsampling method.
   - **Group B (Simple Samples):** Samples that are answered correctly by the downsampling method.
   This step filters the existing benchmarks and removes noisy data that is not applicable for evaluating the visual token compression methods.
@@ -89,8 +90,9 @@ All raw inference results corresponding to the [paper tables](https://arxiv.org/
 
 ### Requirements
 
-- Linux, Python 3.10–3.12 with `venv`, BF16-capable CUDA GPU (24+ GB VRAM recommended; higher resolutions and LLaVA-OneVision may require more).
-- Run all commands from the repository root.
+- Linux x86-64, Python 3.10–3.12 with `venv`, CUDA 12 and a FlashAttention-2 compatible NVIDIA GPU (Ampere or newer) (24+ GB VRAM recommended; higher resolutions and LLaVA-OneVision may require more).
+- Run all commands from the repository root. The first run installs dependencies and a matching FlashAttention 2 wheel from the upstream GitHub release if needed.
+- MMBench EN/CN use the original external grader. Set `OPENAI_API_KEY` before requesting those tasks (including `--dataset all`). Grading may send questions and predictions to the configured provider and incur charges. For offline local scoring, explicitly select `--lightweight`.
 
 ### Basic Usage
 
@@ -101,13 +103,13 @@ All raw inference results corresponding to the [paper tables](https://arxiv.org/
 # Quick smoke run: Qwen2-VL + DART on 60 MMStar samples (default)
 ./run.sh
 
-# Full MMStar reproduction (1,500 samples)
+# Full MMStar evaluation (1,500 samples)
 ./run.sh --full --output analysis_results/mmstar-full
 
 # Compare multiple methods and scales (baselines are shared within one run)
 ./run.sh --method all --scale 2 4 --limit 12
 
-# Run LLaVA-OneVision (automatically uses an isolated Transformers environment)
+# Run the Qwen2-VL filter, then LLaVA-OneVision in its isolated environment
 ./run.sh --backend llava --method fastv --limit 3
 
 # Run both backends sequentially
@@ -123,7 +125,7 @@ All raw inference results corresponding to the [paper tables](https://arxiv.org/
 # Full matrix sweep (all 8 tasks x 4 methods x 5 scales on one backend — compute-intensive)
 ./run.sh --dataset all --method all --scale all --full --output analysis_results/qwen
 
-# Resume an interrupted run with the exact same arguments
+# Resume at the last completed lmms-eval job with the same arguments
 ./run.sh --dataset all --method all --scale all --full --output analysis_results/qwen --resume
 
 # Recompute metrics & comparison.csv from existing paired logs (no GPU required)
@@ -135,9 +137,11 @@ All raw inference results corresponding to the [paper tables](https://arxiv.org/
 
 ### Notes
 
-- **Environment & Offline Mode**: Select a GPU with `CUDA_VISIBLE_DEVICES=0`; set `HF_HUB_OFFLINE=1` after weights and datasets are cached. Use `--model <dir>` for local weights, `--data <file>` for a local single-task dataset, and `VTC_PYTHON` to reuse an existing Python environment. Note that `--limit` caps evaluated samples, not dataset download size.
-- **Outputs**: Each run writes `run.json`, per-sample `samples.jsonl`, `summary.json`, and an aggregated `comparison.csv` (sweeps organize results under `<task>/ds<scale>/<method>/`). Group A / B measure accuracy on samples answered correctly by Origin where Downsample fails / succeeds.
-- **Reproducibility & Precision Notes**: We have tested and verified the unified framework against the original `lmms-eval` logs, confirming closely aligned overall accuracies and Group A/B trends. Minor numeric differences compared to the paper tables may occur due to: (1) **Attention backend** — `run.sh` uses BF16 `sdpa` by default instead of `flash_attention_2`, where small floating-point differences can flip a small fraction of borderline discrete top-k token selections (e.g., in DART) and appear slightly larger in percentage terms on smaller denominators like Group A; and (2) **Hardware / software stack** — GPU architecture, PyTorch/CUDA, and Transformers versions.
+- **Default evaluator**: DART's bundled `lmms-eval` handles Qwen2-VL Origin, Downsample and DART. EffiVLM-Bench's bundled `lmms-eval` handles FastV, VisionZip and PruMerge+. The forks run in separate processes with batch size 1. `--limit` takes the first N examples in task order; use `--full` for paper comparisons. MME requires complete question pairs.
+- **Paper protocol**: Both targets use the same Qwen2-VL-7B filter (Section 4.1, Tables 3–6). `--backend llava` requires both checkpoints; `--backend all` reuses the filter logs. LLaVA + DART is an extension, not a published Table 4 result.
+- **Outputs**: `lmms/` stores the original per-job `results.json` and `samples.jsonl`. Use `summary.json` → `lmms_results` for native benchmark scores. Paired `samples.jsonl`, `metrics` and `comparison.csv` use `tools/analyze_results.py` per-question correctness for Group A/B. Those accuracies need not equal the task's aggregate score. `--analyze` recomputes paired metrics without rerunning the native graders. Start a fresh directory when switching protocols.
+- **Reproducibility & Precision Notes**: The paper path requests `flash_attention_2` for Qwen2-VL and `eager` for LLaVA-OneVision. We checked sampled predictions against the historical archive. GPU architecture, library versions and external grading can affect scores; exact prediction equality is not guaranteed.
+- **Environment**: Select a GPU with `CUDA_VISIBLE_DEVICES=0`; use `HF_HUB_OFFLINE=1` once weights and datasets are cached. `--model <dir>` overrides the target checkpoint. `--lightweight` retains the previous standalone scorer (Qwen SDPA, LLaVA eager), local `--data` support and per-example resume. It is not the paper evaluator.
 - **Tests**: Run `.venv/bin/python -m unittest discover -s tests` after environment setup.
 
 ## Contact

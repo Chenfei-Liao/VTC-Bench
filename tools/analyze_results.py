@@ -8,9 +8,6 @@ from pathlib import Path
 from typing import Dict, List, Tuple, Any, Optional
 from collections import defaultdict
 
-import pandas as pd
-import matplotlib.pyplot as plt
-import numpy as np
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -205,6 +202,7 @@ def find_file_by_dataset(directory: Path, dataset_name: str) -> Optional[Path]:
     return None
 
 def main():
+    import pandas as pd
     parser = argparse.ArgumentParser(description='VTC-Bench Result Analysis')
     parser.add_argument('--base_dir', type=str, default='Data', help='Path to Data directory')
     parser.add_argument('--model', type=str, help='Model name')

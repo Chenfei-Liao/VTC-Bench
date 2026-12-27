@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .results import analyze
-from .runner import run
+from .runner import run, write_filter
 
 METHODS = ("dart", "fastv", "visionzip", "prumerge+")
 SCALES = (2, 3, 4, 5, 10)
@@ -36,6 +36,11 @@ def main():
         help="Recompute metrics from paired JSONL logs without GPU",
     )
     parser.add_argument("--backend", choices=["qwen", "llava", "all"], default="qwen")
+    parser.add_argument(
+        "--lightweight",
+        action="store_true",
+        help="Use the standalone local scorer instead of lmms-eval",
+    )
     parser.add_argument("--model", help="Local weights for the selected backend")
     parser.add_argument(
         "--dataset", "--tasks", nargs="+", default=["mmstar"], help="Task names or all"
@@ -56,7 +61,7 @@ def main():
         "--limit", type=int, default=60, help="Sample cap per dataset (default: 60)"
     )
     size.add_argument("--full", action="store_true", help="Evaluate all examples")
-    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--seed", type=int, help="Override the evaluator RNG seeds")
     parser.add_argument(
         "--output", type=Path, help="New directory under analysis_results by default"
     )
@@ -73,7 +78,13 @@ def main():
         action="store_true",
         help="Read CRC-verified complete entries of an uploading ZIP",
     )
+    parser.add_argument("--filter-only", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--filter-run", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.filter_only and (args.backend != "qwen" or args.model):
+        parser.error("--filter-only requires the default Qwen model")
+    if args.filter_run and args.backend != "llava":
+        parser.error("--filter-run requires LLaVA")
     if args.archive:
         from .archive import compare
 
@@ -110,6 +121,17 @@ def main():
     root = args.output or Path("analysis_results") / datetime.now().strftime(
         "%Y%m%d-%H%M%S-%f"
     )
+    if not args.lightweight:
+        from .paper import run_paper
+
+        if args.data or args.filter_only or args.filter_run:
+            parser.error("--data and custom filter runs require --lightweight")
+        if args.model and args.backend == "all":
+            parser.error("--model requires one backend")
+        run_paper(args, root, tasks, methods, scales)
+        return
+    if args.seed is None:
+        args.seed = 42
     if args.backend == "all":
         import subprocess
 
@@ -118,6 +140,7 @@ def main():
         for backend in ("qwen", "llava"):
             cmd = [
                 "./run.sh",
+                "--lightweight",
                 "--backend",
                 backend,
                 "--output",
@@ -132,6 +155,8 @@ def main():
                 str(args.seed),
             ]
             cmd.extend(["--full"] if args.full else ["--limit", str(args.limit)])
+            if backend == "llava":
+                cmd.extend(["--filter-run", str(root / "qwen")])
             if args.data:
                 cmd.extend(["--data", args.data])
             if args.resume:
@@ -159,6 +184,7 @@ def main():
                 allow_patterns=["*.safetensors", "*.json", "*.txt"],
             )
             return dart.Dart(path)
+
     else:
         from . import llava
 
@@ -182,7 +208,10 @@ def main():
         "gpu": torch.cuda.get_device_name(),
     }
     print(f"Output: {root}", config)
-    run(config, root, args.resume, load_engine, datasets)
+    if args.filter_only:
+        write_filter(config, root, load_engine, datasets)
+        return
+    run(config, root, args.resume, load_engine, datasets, args.filter_run)
 
 
 if __name__ == "__main__":

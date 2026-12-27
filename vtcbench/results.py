@@ -67,9 +67,18 @@ def report(directory, metadata, rows):
     if all("method_tokens" in row for row in rows):
         original = sum(row["origin_tokens"] for row in rows)
         if original:
+            target = sum(
+                row.get("target_origin_tokens", row["origin_tokens"]) for row in rows
+            )
             result["observed_retention"] = {
-                k: round(sum(row[k + "_tokens"] for row in rows) / original, 5)
-                for k in ("downsample", "method")
+                "downsample": round(
+                    sum(row["downsample_tokens"] for row in rows) / original, 5
+                ),
+                "method": (
+                    round(sum(row["method_tokens"] for row in rows) / target, 5)
+                    if target
+                    else None
+                ),
             }
     if (
         metadata.get("backend") == "qwen"
@@ -114,6 +123,7 @@ def export(root, reports):
             key: r[key]
             for key in ("model", "dataset", "method", "scale", "budget", "seed")
         }
+        record["filter_model"] = r.get("filter_model", r["model"])
         for key in ("origin", "downsample", "method", "A", "B"):
             for field, value in r["metrics"][key].items():
                 record[f"{key}_{field}"] = value

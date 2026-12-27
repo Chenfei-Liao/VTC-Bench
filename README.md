@@ -20,6 +20,7 @@
 </div>
 
 ## 🚩 News
+- **[2026.12.27]** 🚀 Released the unified out-of-the-box evaluation framework (`./run.sh`), supporting `Qwen2-VL-7B` & `LLaVA-OneVision-7B`, 4 compression methods (`DART`, `FastV`, `VisionZip`, `PruMerge+`), 8 benchmarks, automatic isolated environments, resumable sweeps, and paired Group A/B evaluation.
 - **[2026.04.06]** 📝 Our paper is accepted by ACL 2026 Main Track!
 - **[2026.04.03]** 🚀 **VTC-Bench v1.0** is released! We have completed a full code refactor for better usability and performance. 
 - **[2026.01.23]** 📝 Our updated paper is now available on [arXiv](https://arxiv.org/abs/2510.07143).
@@ -77,7 +78,7 @@ For published results see the [paper tables](https://arxiv.org/html/2510.07143v2
 ## Quick Start
 
 > **Unified Framework (Out-of-the-Box):** `./run.sh` automatically sets up isolated Python environments, downloads pinned weights/datasets, runs paired Origin / Downsample / Compression evaluations, and exports `summary.json` & `comparison.csv`.  
-> Detailed docs: [MMStar Reproduction Check](docs/reproduction.md) · [Dataset Notes](docs/datasets.md) · [LLaVA-OneVision Notes](docs/llava.md)
+> Detailed docs: [Dataset Notes](docs/datasets.md) · [LLaVA-OneVision Notes](docs/llava.md)
 
 ### Supported Matrix
 
@@ -138,7 +139,7 @@ For published results see the [paper tables](https://arxiv.org/html/2510.07143v2
 
 - **Environment & Offline Mode**: Select a GPU with `CUDA_VISIBLE_DEVICES=0`; set `HF_HUB_OFFLINE=1` after weights and datasets are cached. Use `--model <dir>` for local weights, `--data <file>` for a local single-task dataset, and `VTC_PYTHON` to reuse an existing Python environment. Note that `--limit` caps evaluated samples, not dataset download size.
 - **Outputs**: Each run writes `run.json`, per-sample `samples.jsonl`, `summary.json`, and an aggregated `comparison.csv` (sweeps organize results under `<task>/ds<scale>/<method>/`). Group A / B measure accuracy on samples answered correctly by Origin where Downsample fails / succeeds.
-- **Implementation & Legacy Code**: `qwen` uses the bundled DART Transformers fork with BF16 SDPA and greedy decoding; `llava` runs in an isolated environment via `llava-env.sh`. The legacy `scripts/` and `tools/` workflows are preserved for reference but are no longer required by `run.sh`.
+- **Reproducibility & Precision Notes**: We have tested and verified the unified framework against the original `lmms-eval` logs, confirming closely aligned overall accuracies and Group A/B trends. Minor numeric differences compared to the paper tables may occur due to: (1) **Attention backend** — `run.sh` uses BF16 `sdpa` by default instead of `flash_attention_2`, where small floating-point differences can flip a small fraction of borderline discrete top-k token selections (e.g., in DART) and appear slightly larger in percentage terms on smaller denominators like Group A; (2) **Hardware / software stack** — GPU architecture, PyTorch/CUDA, and Transformers versions; and (3) **Subset evaluation** — `--limit` runs on a sampled subset and is not directly comparable to `--full` results. The legacy `scripts/` and `tools/` workflows remain in the repo for reference.
 - **Tests**: Run `.venv/bin/python -m unittest discover -s tests` after environment setup.
 
 ## Contact

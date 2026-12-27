@@ -1,9 +1,13 @@
 torch==2.6.0
 torchvision==0.21.0
 accelerate==1.2.1
-huggingface-hub==0.36.2
+huggingface-hub==0.29.3
 tokenizers==0.21.4
-transformers==4.51.3
+transformers==4.47.1
 numpy==1.26.4
 pillow==11.1.0
 pyarrow==19.0.1
+einops==0.8.0
+timm==1.0.12
+sentencepiece==0.2.0
+protobuf==5.29.3

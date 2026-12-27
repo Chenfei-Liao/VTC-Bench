@@ -70,9 +70,7 @@ The pipeline consists of three critical steps:
 
 ## Data Link
 
-All inference results (raw data) can be downloaded in [OneDrive](https://hkustgz-my.sharepoint.com/:u:/g/personal/cliao127_connect_hkust-gz_edu_cn/EeAPW8i_QwFHlFQyeBjM8J8BghWZQaghSVVgvGCyfvcasg?e=vRBxlp).
-
-For published results see the [paper tables](https://arxiv.org/html/2510.07143v2).
+All raw inference results corresponding to the [paper tables](https://arxiv.org/html/2510.07143v2) can be downloaded from [OneDrive](https://hkustgz-my.sharepoint.com/:u:/g/personal/cliao127_connect_hkust-gz_edu_cn/EeAPW8i_QwFHlFQyeBjM8J8BghWZQaghSVVgvGCyfvcasg?e=vRBxlp).
 
 
 ## Quick Start

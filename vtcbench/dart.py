@@ -10,7 +10,7 @@ from transformers import AutoProcessor
 
 from .compression import compression
 
-from .qwen_checkpoint import MODEL, REVISION
+from .qwen_checkpoint import MAX_PIXELS, MIN_PIXELS, MODEL, REVISION
 
 
 class Dart:
@@ -19,7 +19,7 @@ class Dart:
     def __init__(self, path):
         self._lock = Lock()
         self.processor = AutoProcessor.from_pretrained(
-            path, min_pixels=3136, max_pixels=2408448
+            path, min_pixels=MIN_PIXELS, max_pixels=MAX_PIXELS
         )
         self.model = Qwen2VLForConditionalGeneration.from_pretrained(
             path,

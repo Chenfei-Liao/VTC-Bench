@@ -18,7 +18,11 @@ def adapter(backend, checkpoint, method, scale):
     args = {"pretrained": checkpoint}
     budget = round(1 / scale**2, 4)
     if backend == "qwen":
-        args["use_flash_attention_2"] = True
+        args.update(
+            use_flash_attention_2=True,
+            min_pixels=qwen_checkpoint.MIN_PIXELS,
+            max_pixels=qwen_checkpoint.MAX_PIXELS,
+        )
         if method in (None, "dart"):
             args.update(
                 device_map="cuda",
@@ -116,6 +120,8 @@ def run_paper(args, root, tasks, methods, scales):
     models = {k: args.model or (QWEN if k == "qwen" else LLAVA) for k in backends}
     config = dict(
         protocol="lmms-eval-v1",
+        qwen_min_pixels=qwen_checkpoint.MIN_PIXELS,
+        qwen_max_pixels=qwen_checkpoint.MAX_PIXELS,
         models=models,
         filter_model=models.get("qwen", QWEN),
         methods=methods,

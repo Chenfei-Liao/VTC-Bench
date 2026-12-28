@@ -25,6 +25,16 @@ class PaperTests(unittest.TestCase):
                 self.assertEqual(args["budgets"], 0.1111)
                 self.assertEqual(args["method"], method)
 
+    def test_paper_resolution(self):
+        for method in (None, "dart", "fastv", "visionzip", "prumerge+"):
+            with self.subTest(method=method):
+                args = adapter("qwen", "weights", method, 2)[2]
+                self.assertEqual(args["min_pixels"], 3136)
+                self.assertEqual(args["max_pixels"], 2408448)
+                llava = adapter("llava", "weights", method, 2)[2]
+                self.assertNotIn("min_pixels", llava)
+                self.assertNotIn("max_pixels", llava)
+
     def test_native_scores_and_resume(self):
         args = Namespace(
             full=False, backend="all", model=None, limit=3, seed=None, resume=False
@@ -76,6 +86,9 @@ class PaperTests(unittest.TestCase):
             run_paper(*params)
             self.assertEqual(launch.call_count, 4)
             analyze(root)
+            with patch("vtcbench.paper.qwen_checkpoint.MAX_PIXELS", 700 * 28 * 28):
+                with self.assertRaisesRegex(ValueError, "Resume rejected"):
+                    run_paper(*params)
             args.seed = 7
             with self.assertRaisesRegex(ValueError, "Resume rejected"):
                 run_paper(*params)

@@ -20,7 +20,6 @@
 </div>
 
 ## 🚩 News
-- **[2026.12.28]** Restored the bundled DART and EffiVLM-Bench `lmms-eval` pipelines as the default, with shared Qwen2-VL filtering and the original VTC-Bench grouping rules.
 - **[2026.12.27]** 🚀 Released the unified out-of-the-box evaluation framework (`./run.sh`), supporting `Qwen2-VL-7B` & `LLaVA-OneVision-7B`, 4 compression methods (`DART`, `FastV`, `VisionZip`, `PruMerge+`), 8 benchmarks, automatic isolated environments, resumable sweeps, and paired Group A/B evaluation.
 - **[2026.04.06]** 📝 Our paper is accepted by ACL 2026 Main Track!
 - **[2026.04.03]** 🚀 **VTC-Bench v1.0** is released! We have completed a full code refactor for better usability and performance. 
